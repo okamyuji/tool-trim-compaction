@@ -10,7 +10,7 @@ const MAX_SHARE_AFTER_TRIM = 0.3;
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
-// 消したあとに context window のどれだけが残るかの見込み。内訳が得られなければ 0（これまでどおり消した会話で続ける）
+// 消したあとに context window のどれだけが残るかの見込み。内訳が得られなければ 0 を返し、消した会話で続ける
 async function projectedShare($: EngineInterface, reduction: number): Promise<number> {
   const b = await $.session.usage({ breakdown: 'summary' }).then(
     (u) => u.context.breakdown,
@@ -49,7 +49,8 @@ export const register: Register = (on) => {
     return { messages: out.messages };
   });
 
-  // 標準の自動 compaction より早い 60% で切る。要約を作らないので、早めに切っても費用が増えない。
+  // 標準の自動 compaction より早い 60% で切る。trim で済めば要約を作らないので費用はかからない。
+  // trim のあとも30%以上残る見込みのときは標準の要約に回るので、その分は標準より早く費用がかかる。
   on('turn.complete', async ($, e, next) => {
     if (compacting) return next(e);
     try {
